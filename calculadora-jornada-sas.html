@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cómputo de Jornada · Turno Rotatorio SAS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --paper:#F6F1E6;
+    --paper-2:#EFE8D8;
+    --ink:#16323F;
+    --ink-soft:#3C5560;
+    --line:#C9BFA8;
+    --stamp:#B5532C;
+    --ok:#4F7B6B;
+    --warn:#C75D2C;
+    --amber:#C9962E;
+    --card:#FFFDF8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(22,50,63,0.06) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:60px;
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:22px 16px 0;}
+  header{
+    border-bottom:2px solid var(--ink);
+    padding-bottom:16px;
+    margin-bottom:22px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:12px;
+  }
+  .brand{display:flex;flex-direction:column;gap:2px;}
+  .brand .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  h1{
+    font-family:'Spectral',serif;
+    font-weight:600;
+    font-size:26px;
+    line-height:1.15;
+    margin:0;
+  }
+  .stamp{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    letter-spacing:.05em;
+    color:var(--stamp);
+    border:1.5px solid var(--stamp);
+    border-radius:50%;
+    width:74px;height:74px;
+    display:flex;align-items:center;justify-content:center;
+    text-align:center;
+    transform:rotate(-8deg);
+    padding:6px;
+    line-height:1.3;
+    opacity:.85;
+    flex-shrink:0;
+  }
+  section{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:18px 18px 20px;
+    margin-bottom:18px;
+    box-shadow: 0 1px 0 rgba(22,50,63,0.04);
+  }
+  .sec-title{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .sec-title .n{
+    background:var(--ink);
+    color:var(--paper);
+    width:18px;height:18px;
+    border-radius:50%;
+    display:inline-flex;
+    align-items:center;justify-content:center;
+    font-size:10px;
+  }
+  label{
+    display:block;
+    font-size:13px;
+    font-weight:600;
+    margin-bottom:5px;
+    color:var(--ink);
+  }
+  .hint{font-size:12px;color:var(--ink-soft);margin-top:4px;line-height:1.4;}
+  select, input[type=number]{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    background:#fff;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14px;
+    color:var(--ink);
+  }
+  select:focus, input:focus{outline:2px solid var(--ink-soft);outline-offset:1px;}
+  .row{margin-bottom:14px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .filebox{
+    border:1.5px dashed var(--line);
+    border-radius:4px;
+    padding:16px;
+    text-align:center;
+    cursor:pointer;
+    background:var(--paper-2);
+  }
+  .filebox input{display:none;}
+  .filebox p{margin:0;font-size:13px;color:var(--ink-soft);}
+  .filebox strong{color:var(--ink);}
+  #pdfStatus{font-size:12px;margin-top:8px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;}
+  .detected{
+    margin-top:12px;
+    background:var(--paper-2);
+    border-radius:4px;
+    padding:10px 12px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    display:none;
+  }
+  .detected.show{display:block;}
+  .counter-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:12px;
+  }
+  .counter-row .lab{font-size:13px;font-weight:600;}
+  .stepper{display:flex;align-items:center;gap:8px;}
+  .stepper button{
+    width:30px;height:30px;
+    border:1px solid var(--ink);
+    background:var(--paper);
+    border-radius:4px;
+    font-size:16px;
+    cursor:pointer;
+    color:var(--ink);
+    line-height:1;
+  }
+  .stepper button:active{background:var(--ink);color:var(--paper);}
+  .stepper input{
+    width:54px;text-align:center;padding:6px 4px;
+  }
+  button.calc{
+    width:100%;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    padding:14px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    border-radius:4px;
+    cursor:pointer;
+    margin-top:6px;
+  }
+  button.calc:active{background:var(--ink-soft);}
+
+  #result{display:none;}
+  #result.show{display:block;}
+  .gauge-wrap{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    margin-bottom:18px;
+  }
+  svg.gauge{flex-shrink:0;}
+  .gauge-num{font-family:'Spectral',serif;font-weight:700;font-size:15px;fill:var(--ink);}
+  .result-figs{flex:1;}
+  .figline{
+    display:flex;justify-content:space-between;
+    padding:7px 0;
+    border-bottom:1px solid var(--line);
+    font-size:13px;
+  }
+  .figline:last-child{border-bottom:none;}
+  .figline .val{font-family:'IBM Plex Mono',monospace;font-weight:600;}
+  .headline{
+    font-family:'Spectral',serif;
+    font-size:19px;
+    font-weight:600;
+    text-align:center;
+    padding:16px 10px;
+    border-radius:4px;
+    margin-bottom:16px;
+  }
+  .headline.ok{background:#E8EFEA;color:var(--ok);}
+  .headline.warn{background:#F6E7DC;color:var(--warn);}
+  .headline .big{font-family:'IBM Plex Mono',monospace;font-size:30px;display:block;margin-top:2px;}
+  footer{
+    text-align:center;
+    font-size:11px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono',monospace;
+    margin-top:8px;
+    line-height:1.6;
+  }
+  details{font-size:12.5px;color:var(--ink-soft);margin-top:10px;}
+  details summary{cursor:pointer;font-weight:600;color:var(--ink);}
+  details p{margin:8px 0 0;line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="eyebrow">Cómputo anual · turno rotatorio</span>
+      <h1>Calculadora de<br>jornada SAS</h1>
+    </div>
+    <div class="stamp">SAS<br>JORNADA<br>1483H</div>
+  </header>
+
+  <section>
+    <p class="sec-title"><span class="n">1</span>Tu jornada teórica</p>
+    <div class="row">
+      <label for="turno">Tipo de turno</label>
+      <select id="turno">
+        <option value="1483" selected>Rotatorio (1.483 h/año)</option>
+        <option value="1540">Diurno fijo (1.540 h/año)</option>
+        <option value="1450">Nocturno fijo (1.450 h/año)</option>
+      </select>
+    </div>
+    <div class="row2">
+      <div>
+        <label for="noches">Noches/año (si rotatorio)</label>
+        <input type="number" id="noches" value="42" min="0">
+        <p class="hint">Más de 42 reduce tus horas exigidas.</p>
+      </div>
+      <div>
+        <label for="permiso">Días permiso sin sueldo</label>
+        <input type="number" id="permiso" value="0" min="0">
+        <p class="hint">Reduce la jornada, no las vacaciones.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="sec-title"><span class="n">2</span>Sube tu cuadrante (PDF)</p>
+    <div class="filebox" id="dropArea">
+      <input type="file" id="pdfInput" accept="application/pdf">
+      <p><strong>Toca para subir el PDF</strong><br>del cuadrante de turnos</p>
+    </div>
+    <div id="pdfStatus"></div>
+    <div class="detected" id="detectedBox"></div>
+  </section>
+
+  <section>
+    <p class="sec-title"><span class="n">3</span>Turnos de 12 h realizados</p>
+    <p class="hint" style="margin-top:-6px;margin-bottom:14px;">Revisa estos números — si el PDF no se detectó bien, ajústalos a mano con tu cuadrante delante.</p>
+    <div class="counter-row">
+      <span class="lab">Turnos diurnos · D1 (12h día)</span>
+      <div class="stepper">
+        <button onclick="step('dia',-1)">−</button>
+        <input type="number" id="dia" value="0" min="0">
+        <button onclick="step('dia',1)">+</button>
+      </div>
+    </div>
+    <div class="counter-row">
+      <span class="lab">Turnos nocturnos · D2 (12h noche)</span>
+      <div class="stepper">
+        <button onclick="step('noche',-1)">−</button>
+        <input type="number" id="noche" value="0" min="0">
+        <button onclick="step('noche',1)">+</button>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:0;">
+      <label for="extra">Otras horas ya hechas (opcional)</label>
+      <input type="number" id="extra" value="0" min="0">
+      <p class="hint">Para sumar guardias, jornada complementaria u horas sueltas que no sean 12h.</p>
+    </div>
+  </section>
+
+  <button class="calc" onclick="calcular()">Calcular horas y turnos que faltan</button>
+
+  <section id="result">
+    <p class="sec-title"><span class="n">✓</span>Resultado</p>
+    <div id="headlineBox"></div>
+    <div class="gauge-wrap">
+      <svg class="gauge" width="100" height="100" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#EFE8D8" stroke-width="10"/>
+        <circle id="gaugeArc" cx="50" cy="50" r="42" fill="none" stroke="#4F7B6B" stroke-width="10"
+          stroke-dasharray="264" stroke-dashoffset="264" stroke-linecap="round" transform="rotate(-90 50 50)"/>
+        <text x="50" y="55" text-anchor="middle" class="gauge-num" id="gaugePct">0%</text>
+      </svg>
+      <div class="result-figs" id="figs"></div>
+    </div>
+    <details>
+      <summary>¿Por qué este número?</summary>
+      <p id="explain"></p>
+    </details>
+  </section>
+
+  <footer>
+    Jornada anual SAS 2025 · turno rotatorio 1.483h, diurno 1.540h, nocturno fijo 1.450h<br>
+    (BOJA, Decreto 175/1992 y boletines SATSE/CCOO Andalucía). Cifras de referencia: verifica siempre tu cuadrante oficial.
+  </footer>
+
+</div>
+
+<script>
+function step(id, delta){
+  const el = document.getElementById(id);
+  let v = parseInt(el.value||0) + delta;
+  if(v<0) v=0;
+  el.value = v;
+}
+
+document.getElementById('dropArea').addEventListener('click', ()=> document.getElementById('pdfInput').click());
+
+document.getElementById('pdfInput').addEventListener('change', async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const statusEl = document.getElementById('pdfStatus');
+  statusEl.textContent = 'Leyendo PDF...';
+  try{
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+    let fullText = '';
+    for(let i=1;i<=pdf.numPages;i++){
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      fullText += content.items.map(it=>it.str).join(' ') + ' ';
+    }
+    statusEl.textContent = 'PDF leído (' + pdf.numPages + ' página/s). Detectando turnos...';
+
+    // This roster prints each shift code twice per day (e.g. "D1 D1", "D2 D2"),
+    // so we count total token occurrences and divide by 2 to get real shift counts.
+    const d1Count = (fullText.match(/\bD1\b/gi)||[]).length;
+    const d2Count = (fullText.match(/\bD2\b/gi)||[]).length;
+    const vacacionesCount = (fullText.match(/Vacaciones/gi)||[]).length;
+    const libreCount = (fullText.match(/Libre/gi)||[]).length;
+
+    let dayMatches = Math.round(d1Count/2);
+    let nightMatches = Math.round(d2Count/2);
+
+    // Fallback: if no D1/D2 codes found, try other common roster codes
+    if(d1Count===0 && d2Count===0){
+      dayMatches = (fullText.match(/\bM\/?T\b|\bMT\b|\b12D\b|\bD12\b/gi)||[]).length;
+      nightMatches = (fullText.match(/\bT\/?N\b|\bN\/?T\b|\bTN\b|\b12N\b|\bN12\b/gi)||[]).length;
+    }
+
+    document.getElementById('dia').value = dayMatches;
+    document.getElementById('noche').value = nightMatches;
+    if(nightMatches>0){ document.getElementById('noches').value = nightMatches; }
+
+    const box = document.getElementById('detectedBox');
+    box.classList.add('show');
+    if(dayMatches===0 && nightMatches===0){
+      box.innerHTML = '<strong>No hemos podido detectar turnos D1/D2 automáticamente</strong> — revisa que el PDF tenga texto seleccionable (no sea una imagen escaneada). Cuenta los turnos a mano en el paso 3 mirando tu PDF.';
+    } else {
+      box.innerHTML = 'Detectado en tu cuadrante: <strong>' + dayMatches + '</strong> turnos D1 (12h día) y <strong>' + nightMatches + '</strong> turnos D2 (12h noche)'
+        + (vacacionesCount>0 ? ', <strong>' + vacacionesCount + '</strong> días de vacaciones' : '')
+        + (libreCount>0 ? ' y <strong>' + libreCount + '</strong> días libres' : '') + '.<br>'
+        + 'Comprueba que coincide con tu cuadrante — corrige los números abajo si algo no encaja.';
+    }
+    statusEl.textContent = 'Listo. Revisa los turnos detectados abajo.';
+  } catch(err){
+    statusEl.textContent = 'No se pudo leer el PDF (puede ser una imagen escaneada). Introduce los turnos a mano abajo.';
+  }
+});
+
+function calcular(){
+  const turnoBase = parseFloat(document.getElementById('turno').value);
+  const noches = parseInt(document.getElementById('noches').value||0);
+  const permisoDias = parseInt(document.getElementById('permiso').value||0);
+  const dia = parseInt(document.getElementById('dia').value||0);
+  const noche = parseInt(document.getElementById('noche').value||0);
+  const extra = parseFloat(document.getElementById('extra').value||0);
+
+  let jornadaAjustada = turnoBase;
+  let explicacion = 'Partimos de tu jornada teórica: ' + turnoBase + ' horas/año. ';
+
+  if(turnoBase === 1483 && noches > 42){
+    const descuento = (noches - 42) * (35/60);
+    jornadaAjustada -= descuento;
+    explicacion += 'Por hacer ' + noches + ' noches (42 incluidas en el cómputo base), se descuentan ' + descuento.toFixed(1) + ' h por ponderación de nocturnidad. ';
+  }
+
+  if(permisoDias > 0){
+    const diasAnyo = 365;
+    const diasComputables = diasAnyo - permisoDias;
+    jornadaAjustada = (diasComputables / diasAnyo) * jornadaAjustada;
+    explicacion += 'Por ' + permisoDias + ' días de permiso sin sueldo, la jornada se reduce proporcionalmente a ' + jornadaAjustada.toFixed(1) + ' h. ';
+  }
+
+  const horasHechas = (dia + noche) * 12 + extra;
+  const horasRestantes = jornadaAjustada - horasHechas;
+  const turnosFaltan = horasRestantes > 0 ? Math.ceil(horasRestantes / 12) : 0;
+  const pct = Math.min(100, Math.max(0, (horasHechas / jornadaAjustada) * 100));
+
+  // Update gauge
+  const circumference = 2 * Math.PI * 42;
+  const offset = circumference - (pct/100) * circumference;
+  const arc = document.getElementById('gaugeArc');
+  arc.setAttribute('stroke-dasharray', circumference.toFixed(1));
+  arc.setAttribute('stroke-dashoffset', offset.toFixed(1));
+  arc.setAttribute('stroke', pct >= 100 ? '#4F7B6B' : '#C75D2C');
+  document.getElementById('gaugePct').textContent = Math.round(pct) + '%';
+
+  const headlineBox = document.getElementById('headlineBox');
+  if(horasRestantes <= 0){
+    headlineBox.innerHTML = '<div class="headline ok">Jornada cumplida<span class="big">+' + Math.abs(horasRestantes).toFixed(1) + ' h de margen</span></div>';
+  } else {
+    headlineBox.innerHTML = '<div class="headline warn">Te faltan<span class="big">' + turnosFaltan + ' turnos de 12h</span></div>';
+  }
+
+  document.getElementById('figs').innerHTML =
+    '<div class="figline"><span>Jornada ajustada</span><span class="val">' + jornadaAjustada.toFixed(1) + ' h</span></div>' +
+    '<div class="figline"><span>Horas realizadas</span><span class="val">' + horasHechas.toFixed(1) + ' h</span></div>' +
+    '<div class="figline"><span>Horas pendientes</span><span class="val">' + (horasRestantes>0? horasRestantes.toFixed(1):'0') + ' h</span></div>' +
+    '<div class="figline"><span>Turnos de 12h que faltan</span><span class="val">' + turnosFaltan + '</span></div>';
+
+  explicacion += 'Has trabajado ' + dia + ' turnos diurnos y ' + noche + ' nocturnos (' + (dia+noche)*12 + ' h) ' + (extra>0 ? '+ ' + extra + ' h adicionales ' : '') + '= ' + horasHechas.toFixed(1) + ' h totales.';
+  document.getElementById('explain').textContent = explicacion;
+
+  document.getElementById('result').classList.add('show');
+  document.getElementById('result').scrollIntoView({behavior:'smooth', block:'start'});
+}
+</script>
+</body>
+</html>
